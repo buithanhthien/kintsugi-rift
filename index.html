@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#08111F" id="meta-theme-color" />
+  <title>Kintsugi Rift</title>
+  <meta name="description" content="Minimalist reflex game where every crack you catch becomes a permanent golden Kintsugi seam on a procedural ceramic bowl." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://buithanhthien.github.io/kintsugi-rift/" />
+  <meta property="og:title" content="Kintsugi Rift" />
+  <meta property="og:description" content="Catch every fracture and seal it in gold. A minimalist procedural ceramic reflex game." />
+  <!-- TODO: add <meta property="og:image" content="https://buithanhthien.github.io/kintsugi-rift/og-preview.jpg" /> after capturing ./og-preview.jpg -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%2313233A' stroke='%2308111F' stroke-width='4'/%3E%3Cpath d='M12 24 L26 29 L34 22 L46 35 L54 44' fill='none' stroke='%23F4D46E' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M34 22 L38 11' fill='none' stroke='%23D4AF37' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css?v=kintsugi-1" />
+  <script defer src="./js/audio.js?v=kintsugi-1"></script>
+  <script defer src="./js/textures.js?v=kintsugi-1"></script>
+  <script defer src="./js/game.js?v=kintsugi-1"></script>
+</head>
+<body data-theme="indigo" data-state="ATTRACT">
+  <div id="app" class="app">
+    <canvas id="game-canvas" aria-label="Kintsugi Rift ceramic plate canvas"></canvas>
+
+    <!-- Minimal top-right toolbar -->
+    <div id="hud-toolbar" class="hud-toolbar" role="toolbar" aria-label="Controls">
+      <button id="btn-mute" class="icon-btn" type="button" title="Mute (M)" aria-label="Toggle Mute" aria-pressed="false">
+        <svg viewBox="0 0 24 24" class="icon icon-sound-on" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+          <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <svg viewBox="0 0 24 24" class="icon icon-sound-off" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+          <path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+      </button>
+
+      <button id="btn-mode" class="icon-btn" type="button" title="Mode (Reflex / Zen)" aria-label="Toggle Mode">
+        <svg viewBox="0 0 24 24" class="icon icon-mode-reflex" aria-hidden="true">
+          <path d="M12 3l7 3v5.5c0 4.4-3 8.1-7 9.5-4-1.4-7-5.1-7-9.5V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+        </svg>
+        <svg viewBox="0 0 24 24" class="icon icon-mode-zen" aria-hidden="true">
+          <path d="M7.5 15.5c-2 0-3.5-1.6-3.5-3.5s1.5-3.5 3.5-3.5c2.2 0 3.3 1.9 4.5 3.5s2.3 3.5 4.5 3.5c2 0 3.5-1.6 3.5-3.5s-1.5-3.5-3.5-3.5c-2.2 0-3.3 1.9-4.5 3.5s-2.3 3.5-4.5 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+
+      <button id="btn-theme" class="icon-btn" type="button" title="Glaze Theme (T)" aria-label="Cycle Glaze Theme">
+        <span class="theme-swatch" aria-hidden="true"></span>
+      </button>
+
+      <button id="btn-reset" class="icon-btn" type="button" title="Reset (R)" aria-label="Reset">
+        <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+          <path d="M20 12a8 8 0 1 1-2.3-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+
+      <button id="btn-hide-hud" class="icon-btn" type="button" title="Hide HUD (H)" aria-label="Hide HUD">
+        <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+          <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" fill="none" stroke="currentColor" stroke-width="1.7" />
+          <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Subtle restore dot when HUD is hidden (for touch devices without keyboard) -->
+    <button id="btn-show-hud" class="hud-restore-dot" type="button" title="Show HUD (H / Esc)" aria-label="Show HUD"></button>
+
+    <!-- ATTRACT overlay -->
+    <div id="overlay-attract" class="overlay overlay-attract" aria-live="polite">
+      <div class="attract-stack">
+        <h1 class="brand-title">KINTSUGI</h1>
+        <div class="attract-modes" role="group" aria-label="Game Mode">
+          <button id="attract-mode-reflex" class="pill-btn is-active" type="button" title="Reflex" aria-label="Reflex Mode">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+              <path d="M12 3l7 3v5.5c0 4.4-3 8.1-7 9.5-4-1.4-7-5.1-7-9.5V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            </svg>
+            <span>REFLEX</span>
+          </button>
+          <button id="attract-mode-zen" class="pill-btn" type="button" title="Zen" aria-label="Zen Mode">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+              <path d="M7.5 15.5c-2 0-3.5-1.6-3.5-3.5s1.5-3.5 3.5-3.5c2.2 0 3.3 1.9 4.5 3.5s2.3 3.5 4.5 3.5c2 0 3.5-1.6 3.5-3.5s-1.5-3.5-3.5-3.5c-2.2 0-3.3 1.9-4.5 3.5s-2.3 3.5-4.5 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>ZEN</span>
+          </button>
+        </div>
+
+        <button id="btn-play" class="play-btn" type="button" aria-label="Play">
+          <svg viewBox="0 0 24 24" class="play-icon" aria-hidden="true">
+            <path d="M8 5.5l11 6.5-11 6.5V5.5z" fill="currentColor" />
+          </svg>
+        </button>
+
+        <div class="theme-dots" role="group" aria-label="Ceramic Glaze">
+          <button class="theme-dot is-active" type="button" data-theme="indigo" title="Indigo" aria-label="Indigo glaze"></button>
+          <button class="theme-dot" type="button" data-theme="ivory" title="Ivory" aria-label="Ivory glaze"></button>
+          <button class="theme-dot" type="button" data-theme="charcoal" title="Charcoal" aria-label="Charcoal glaze"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER overlay (minimal stats below scaled bowl) -->
+    <div id="overlay-gameover" class="overlay overlay-gameover" aria-live="polite" hidden>
+      <div class="gameover-bar">
+        <div class="stat-row">
+          <div class="stat-item">
+            <span class="stat-value" id="stat-best">0</span>
+            <span class="stat-label">BEST</span>
+          </div>
+          <div class="stat-sep" aria-hidden="true"></div>
+          <div class="stat-item">
+            <span class="stat-value" id="stat-seamless">0%</span>
+            <span class="stat-label">SEAMLESS</span>
+          </div>
+          <div class="stat-sep" aria-hidden="true"></div>
+          <div class="stat-item">
+            <span class="stat-value" id="stat-forks">0</span>
+            <span class="stat-label">FORKS</span>
+          </div>
+        </div>
+
+        <div class="gameover-actions">
+          <button id="btn-save-png" class="action-btn action-secondary" type="button">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+              <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Save PNG</span>
+          </button>
+          <button id="btn-replay" class="action-btn action-primary" type="button">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+              <path d="M20 12a8 8 0 1 1-2.3-5.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+              <path d="M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Replay (R)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fallback image export overlay (for in-app browsers blocking download) -->
+    <div id="overlay-export" class="overlay overlay-export" hidden>
+      <div class="export-card">
+        <img id="export-preview-img" alt="Kintsugi Rift artwork PNG" />
+        <button id="btn-export-close" class="action-btn action-secondary" type="button">Close</button>
+      </div>
+    </div>
+
+    <!-- Touch / Pointer action controls -->
+    <div id="touch-controls" class="touch-controls" aria-label="Touch Controls">
+      <button id="ctrl-left" class="ctrl-btn ctrl-left" type="button" aria-label="Left (A / ArrowLeft)">
+        <svg viewBox="0 0 24 24" class="ctrl-icon" aria-hidden="true">
+          <path d="M16 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <button id="ctrl-hold" class="ctrl-btn ctrl-hold" type="button" aria-label="Hold to pour gold (Space / S)">
+        <span class="ctrl-dot" aria-hidden="true"></span>
+      </button>
+      <button id="ctrl-right" class="ctrl-btn ctrl-right" type="button" aria-label="Right (D / ArrowRight)">
+        <svg viewBox="0 0 24 24" class="ctrl-icon" aria-hidden="true">
+          <path d="M8 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</body>
+</html>
